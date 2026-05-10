@@ -2,40 +2,71 @@ import React from 'react';
 import { Card } from './Card';
 import './Flag.css';
 
-export function Flag({ flag, onFlagClick, isP1Turn, myRole }) {
-    // flag = { id, index, claimedBy, p1Cards, p2Cards, weatherCard }
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+
+export function Flag({ flag, onFlagClick, onCardClick, targetable, destinationHighlight, myRole }) {
     const isP1 = myRole === 'P1';
     const bottomCards = (isP1 ? flag.p1Cards : flag.p2Cards) || [];
-    const topCards = (isP1 ? flag.p2Cards : flag.p1Cards) || [];
-    const bottomRole = isP1 ? 'P1' : 'P2';
-    const topRole = isP1 ? 'P2' : 'P1';
+    const topCards    = (isP1 ? flag.p2Cards : flag.p1Cards) || [];
+    const bottomRole  = isP1 ? 'P1' : 'P2';
+    const topRole     = isP1 ? 'P2' : 'P1';
 
     let captureClass = 'unclaimed';
     if (flag.claimedBy) {
         captureClass = flag.claimedBy === myRole ? 'won-bottom' : 'won-top';
     }
 
+    const targetableOwn = !!targetable?.own && !flag.claimedBy;
+    const targetableOpp = !!targetable?.opp && !flag.claimedBy;
+
+    const columnClass = [
+        'flag-column',
+        destinationHighlight && !flag.claimedBy ? 'flag-destination-hl' : '',
+        targetable ? 'flag-targeting' : ''
+    ].filter(Boolean).join(' ');
+
+    const handleCardClick = (side, idx) => (e) => {
+        e.stopPropagation();
+        if (!onCardClick) return;
+        if (side === bottomRole && !targetableOwn) return;
+        if (side === topRole    && !targetableOpp) return;
+        onCardClick(side, idx);
+    };
+
+    const tokenLabel = flag.claimedBy
+        ? (flag.claimedBy === 'P1' ? '◆' : '◆')
+        : ROMAN[flag.index];
+
     return (
-        <div className="flag-column" onClick={onFlagClick}>
-            {/* Top Side (Opponent) */}
+        <div className={columnClass} onClick={onFlagClick}>
             <div className="flag-cards top-cards">
                 {topCards.map((c, i) => (
-                    <div className="flag-card-slot" key={`${topRole}-${i}`}>
+                    <div
+                        className={`flag-card-slot ${targetableOpp ? 'slot-targetable' : ''}`}
+                        key={`${topRole}-${i}`}
+                        onClick={handleCardClick(topRole, i)}
+                    >
                         <Card card={c} />
                     </div>
                 ))}
             </div>
 
-            {/* The Flag Indicator itself */}
             <div className={`flag-token ${captureClass}`}>
-                {flag.claimedBy ? flag.claimedBy : flag.index + 1}
-                {flag.weatherCard && <div className="weather-mod">{flag.weatherCard === 't_mud' ? 'MUD' : 'FOG'}</div>}
+                <span className="flag-token-label">{tokenLabel}</span>
+                {flag.weatherCard && (
+                    <div className="weather-mod">
+                        {flag.weatherCard === 't_mud' ? '泥濘' : '霧'}
+                    </div>
+                )}
             </div>
 
-            {/* Bottom Side (Me) */}
             <div className="flag-cards bottom-cards">
-                 {bottomCards.map((c, i) => (
-                    <div className="flag-card-slot" key={`${bottomRole}-${i}`}>
+                {bottomCards.map((c, i) => (
+                    <div
+                        className={`flag-card-slot ${targetableOwn ? 'slot-targetable' : ''}`}
+                        key={`${bottomRole}-${i}`}
+                        onClick={handleCardClick(bottomRole, i)}
+                    >
                         <Card card={c} />
                     </div>
                 ))}
@@ -43,4 +74,3 @@ export function Flag({ flag, onFlagClick, isP1Turn, myRole }) {
         </div>
     );
 }
-

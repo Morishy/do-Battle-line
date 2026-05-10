@@ -29,12 +29,21 @@
     font-size: 1.5rem;
     margin: 0;
     font-weight: 800;
-    letter-spacing: 2px;
+    letter-spacing: 3px;
     text-transform: uppercase;
-    background: linear-gradient(to right, #60a5fa, #a78bfa);
+    font-family: 'Cinzel', Georgia, serif;
+    background: linear-gradient(180deg, var(--gold-light), var(--gold));
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 18px rgba(211, 168, 74, 0.35);
+}
+
+.header-left .header-emblem {
+    width: 34px;
+    height: 34px;
+    display: inline-block;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
 }
 
 .room-info {
@@ -43,7 +52,10 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    white-space: nowrap;
+    flex-wrap: wrap;
 }
+.room-info > * { white-space: nowrap; }
 
 .room-code {
     font-weight: 700;
@@ -52,14 +64,43 @@
 }
 
 .player-role-badge {
-    background: rgba(167, 139, 250, 0.2);
-    border: 1px solid rgba(167, 139, 250, 0.4);
-    color: #c4b5fd;
+    background: rgba(194, 36, 56, 0.18);
+    border: 1px solid var(--gold, #c99a3c);
+    color: var(--gold-light, #f4d27a);
     border-radius: 4px;
     padding: 1px 6px;
     font-size: 0.75rem;
     font-weight: 700;
+    font-family: 'Cinzel', Georgia, serif;
 }
+
+/* 獲得フラッグ数のスコア表示 */
+.flag-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.72rem;
+    letter-spacing: 1.5px;
+    color: var(--gold-light, #f4d27a);
+    padding: 2px 8px;
+    border: 1px solid rgba(201, 154, 60, 0.35);
+    border-radius: 4px;
+    background: rgba(10, 13, 31, 0.55);
+}
+.flag-score .flag-score-label { opacity: 0.7; }
+.flag-score .flag-score-pips {
+    display: inline-flex;
+    gap: 3px;
+}
+.flag-score-pip {
+    width: 8px;
+    height: 10px;
+    background: rgba(244, 210, 122, 0.18);
+    clip-path: polygon(0% 0%, 100% 0%, 100% 58%, 85% 82%, 50% 100%, 15% 82%, 0% 58%);
+}
+.flag-score-pip.won-self { background: linear-gradient(180deg, #f4d27a, #7a5918); }
+.flag-score-pip.won-opp  { background: linear-gradient(180deg, #d63a50, #5c0a15); }
 
 .status-indicator {
     font-size: 1rem;
@@ -67,6 +108,7 @@
     padding: 0.4rem 1rem;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.08);
+    white-space: nowrap;
 }
 
 .status-msg {
@@ -111,12 +153,12 @@
     flex-direction: column;
     padding: 1rem;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
 }
 
 /* Player Areas */
 .player-area {
-    flex: 0 0 160px;
+    flex: 0 0 var(--player-area-h, 160px);
     display: flex;
     justify-content: center;
     transition: all 0.3s ease;
@@ -130,18 +172,28 @@
     pointer-events: auto;
 }
 
-/* 自分の待機中: 手札は常に見え、ポインターはON */
+/* 自分の待機中: 手札は常に見え、ホバーで効果確認も可能。
+   配置クリックは handleCardClick / handleFlagClick 側で JS ガードされる。 */
 .player-area.my-wait {
     opacity: 0.72;
-    pointer-events: none; /* 自分のターンでないので配置不可だが表示はする */
+    pointer-events: auto;
+}
+.player-area.my-wait .card {
+    cursor: help;
 }
 
 .top-player-area {
-    transform: rotate(180deg); /* 相手側の手札を180度回転 */
+    transform: rotate(180deg); /* 相手側の手札を180度回転して内向きに扇を展開 */
+}
+/* ラベルだけ逆回転して普通に読めるようにする */
+.top-player-area .player-label {
+    transform: rotate(180deg);
+    color: var(--text-secondary, #94a3b8);
+    opacity: 0.85;
 }
 
 .bottom-player-area {
-    transform: rotate(0deg);  /* 自分側の手札は回転させない */
+    transform: rotate(0deg);
 }
 
 
@@ -221,35 +273,88 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(ellipse at 50% 50%, hsl(232, 60%, 12%) 0%, hsl(232, 80%, 5%) 100%);
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(194, 36, 56, 0.18) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(31, 42, 90, 0.55) 0%, transparent 65%),
+      linear-gradient(180deg, #080b1a 0%, #05070f 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.lobby-container::before {
+    /* 壁のタペストリー風の微細パターン */
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("./assets/banner-pattern.svg");
+    background-size: 240px 240px;
+    opacity: 0.5;
+    mix-blend-mode: overlay;
+    pointer-events: none;
 }
 
 .lobby-card {
-    background: var(--surface-glass);
-    backdrop-filter: blur(20px);
+    position: relative;
+    background: linear-gradient(180deg, rgba(245, 236, 212, 0.04), rgba(245, 236, 212, 0.015));
+    backdrop-filter: blur(14px);
     border: 1px solid var(--surface-border);
-    border-radius: 24px;
-    padding: 3rem 4rem;
+    border-radius: 16px;
+    padding: 3rem 3.5rem 2.5rem;
     text-align: center;
-    box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.65),
+                inset 0 1px 0 rgba(244, 210, 122, 0.15);
     min-width: 380px;
 }
 
+.lobby-card::before,
+.lobby-card::after {
+    /* 角の金装飾 */
+    content: "";
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--gold);
+    opacity: 0.7;
+}
+.lobby-card::before { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+.lobby-card::after  { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+.lobby-emblem {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 0.75rem;
+    display: block;
+    filter: drop-shadow(0 8px 20px rgba(194, 36, 56, 0.4));
+}
+
 .lobby-card h1 {
-    font-size: 2.5rem;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 2.4rem;
     font-weight: 900;
-    letter-spacing: 3px;
-    background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6);
+    letter-spacing: 6px;
+    background: linear-gradient(180deg, var(--gold-light), var(--gold) 55%, #7a5918);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
-    margin-bottom: 0.5rem;
+    margin: 0 0 0.25rem;
+    text-shadow: 0 2px 10px rgba(211, 168, 74, 0.25);
 }
 
 .lobby-subtitle {
-    color: rgba(255,255,255,0.4);
-    margin-bottom: 2.5rem;
-    font-size: 0.9rem;
-    letter-spacing: 1px;
+    color: var(--text-secondary);
+    margin-bottom: 2rem;
+    font-size: 0.85rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.lobby-rule {
+    display: block;
+    width: 80%;
+    margin: 0 auto 1.75rem;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.45;
 }
 
 .lobby-actions {
@@ -280,14 +385,20 @@
 }
 
 .create-btn {
-    background: linear-gradient(135deg, #3b82f6, #6366f1);
-    color: white;
+    background: linear-gradient(180deg, #d63a50, #8a1423);
+    color: var(--gold-light);
+    border: 1px solid var(--gold);
+    letter-spacing: 2px;
+    font-family: 'Cinzel', Georgia, serif;
 }
 
 .join-btn {
-    background: linear-gradient(135deg, #10b981, #059669);
-    color: white;
+    background: linear-gradient(180deg, #2f4b9a, #152462);
+    color: var(--gold-light);
+    border: 1px solid var(--gold);
     width: 100%;
+    letter-spacing: 2px;
+    font-family: 'Cinzel', Georgia, serif;
 }
 
 .join-room-form {
@@ -395,7 +506,7 @@
     flex-direction: column;
     padding: 1rem;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
 }
 
 /* Player Areas */
@@ -596,4 +707,40 @@
     .header-left h1 {
         display: none;
     }
+}
+
+/* Scout 引いたカードのプレビュー */
+.scout-picked-preview {
+    display: flex;
+    gap: 0.4rem;
+    justify-content: center;
+    margin: 0.5rem 0 0.75rem;
+    flex-wrap: wrap;
+}
+.scout-help {
+    font-size: 0.7rem;
+    color: var(--text-secondary, #94a3b8);
+    text-align: center;
+    letter-spacing: 1px;
+    margin-bottom: 0.5rem;
+}
+
+/* 一時エラートースト */
+.play-error-toast {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(220, 38, 38, 0.92);
+    color: #fff;
+    padding: 0.7rem 1.4rem;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    font-weight: 600;
+    z-index: 100;
+    animation: toast-in 180ms ease-out;
+}
+@keyframes toast-in {
+    from { opacity: 0; transform: translate(-50%, -10px); }
+    to   { opacity: 1; transform: translate(-50%, 0); }
 }
